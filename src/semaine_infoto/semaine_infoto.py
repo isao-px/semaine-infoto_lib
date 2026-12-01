@@ -15,9 +15,11 @@ millisecondes et les résistances en ohms. Les convertisseurs
 analogique-numérique sont lus sur 16 bits (0 à 65535) avec une tension
 de référence de 3,3 V.
 """
-from machine import Pin, PWM, ADC
-from time import sleep_ms
-
+try:
+    from machine import Pin, PWM, ADC
+    from time import sleep_ms
+except ImportError:
+    pass
 
 class Servo:
     """
