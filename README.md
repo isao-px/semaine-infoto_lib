@@ -42,7 +42,7 @@ servo.write(60)
 | `Led(pin)` | `on(duration=None)` (durée en ms, bloquant), `off()` |
 | `Potentiometre(pin)` | `update()`, puis `analogRead`, `tensionRead` |
 | `Photoresistance(pin, valeur_de_la_resistance)` | `update()`, puis `analogRead`, `tensionRead`, `ohmRead`, `luxRead` |
-| `Bouton(pin)` | `is_pressed`, `was_pressed`, `elapsed_time` |
+| `Bouton(pin)` | `update()`, puis `is_pressed`, `was_pressed`, `elapsed_time` |
 | `calculate_shutter_speed(lux, n, c, iso)` | Temps de pose en ms |
 
 ## Tests

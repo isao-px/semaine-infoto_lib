@@ -6,7 +6,7 @@ from time import ticks_ms, sleep_ms
 # Définition des constantes matérielles
 VALEUR_DE_LA_RESISTANCE = 10000                     # Valeur de la résistance de la photoresistance
 CIRCUIT_PHOTORESISTANCE_PIN = "A6"                  # Pin du circuit de la photoresistance
-BOUTON_PIN = 3                                      # Pin du bouton
+BOUTON_PIN = "A3"                                   # Pin du bouton
 LED_PIN = 8                                         # Pin de la LED
 SERVO_PIN = 9                                       # Pin du servo-moteur
 POTENTIOMETRE_PIN = "A3"                            # Pin du potentiomètre
@@ -36,6 +36,7 @@ while True:
     # MàJ des mesures
     potentiometre.update()
     photoresistance.update()
+    bouton.update()
 
     n = calculate_ouverture(
         tension_potentiometre = potentiometre.tensionRead,
@@ -78,6 +79,5 @@ while True:
             shutter_is_open = False
             blob_is_on = False
 
-    # MàJ de l'état du bouton et temporisation
-    bouton.was_pressed = bouton.is_pressed
+    # Temporisation
     sleep_ms(5)

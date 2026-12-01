@@ -77,11 +77,15 @@ class Photoresistance:
 
 class Bouton:
     def __init__(self, pin):
-        self.bouton = Pin(pin, Pin.IN, Pin.PULL_UP)
+        self.pin = Pin(pin, Pin.IN, Pin.PULL_UP)
 
-        self.is_pressed = not self.bouton.value()
+        self.is_pressed = not self.pin.value()
         self.was_pressed = self.is_pressed
         self.elapsed_time = 0
+
+    def update(self):
+        self.was_pressed = self.is_pressed
+        self.is_pressed = not self.pin.value()
 
 def calculate_shutter_speed(lux=1000, n=2.5, c=250, iso=1):
     shutter_speed = (pow(n,2) * c) / (iso * lux) * 1000
