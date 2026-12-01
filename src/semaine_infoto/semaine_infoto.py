@@ -68,7 +68,10 @@ class Photoresistance:
 
     def update(self):
         self.analogRead = self.photoresistance.read_u16()
-        self.tensionRead = (self.analogRead / 65535) * 3.3
+        # Bornage pour éviter une division par zéro aux extrêmes :
+        # 0 -> tension nulle (division ligne suivante), 65535 -> résistance nulle (pow(0, -1.4))
+        lecture = min(max(self.analogRead, 1), 65534)
+        self.tensionRead = (lecture / 65535) * 3.3
         self.ohmRead = self.valeur_de_la_resistance * (3.3 - self.tensionRead) / self.tensionRead
         self.luxRead = 3 * pow(10, 7) * pow(self.ohmRead, -1.4)
 
