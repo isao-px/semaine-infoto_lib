@@ -7,9 +7,9 @@ from time import ticks_ms, sleep_ms
 VALEUR_DE_LA_RESISTANCE = 10000                     # Valeur de la résistance de la photoresistance
 CIRCUIT_PHOTORESISTANCE_PIN = "A6"                  # Pin du circuit de la photoresistance
 BOUTON_PIN = "A3"                                   # Pin du bouton
-LED_PIN = 8                                         # Pin de la LED
-SERVO_PIN = 9                                       # Pin du servo-moteur
-POTENTIOMETRE_PIN = "A3"                            # Pin du potentiomètre
+LED_PIN = "D12"                                     # Pin de la LED
+SERVO_PIN = "D2"                                    # Pin du servo-moteur
+POTENTIOMETRE_PIN = "A0"                            # Pin du potentiomètre
 
 # Constantes et variables de l'appareil
 SHUTTER_SPEED_MIN = 200                             # Vitesse d'obturation minimale (constante)
@@ -53,6 +53,8 @@ while True:
     # En cas de front montant (bouton pressé) :
     if bouton.is_pressed and not bouton.was_pressed and not shutter_is_open:
         bouton.elapsed_time = ticks_ms()
+        
+        print(shutter_speed)
 
         if shutter_speed < SHUTTER_SPEED_MIN:
             led.on(duration=500)
@@ -61,7 +63,7 @@ while True:
             shutter_is_open = True
 
     # Si les conditions pour le mode blob sont remplies :
-    if bouton.elapsed_time > 500 and bouton.is_pressed and bouton.was_pressed:
+    if ticks_ms() - bouton.elapsed_time > 500 and bouton.is_pressed and bouton.was_pressed:
         if not shutter_is_open:
             servo.shutter("open")
             shutter_is_open = True
