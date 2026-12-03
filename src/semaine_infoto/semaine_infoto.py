@@ -455,7 +455,8 @@ def calculate_ouverture(tension_potentiometre = 2.5, f=100, pente=5.45, ordonnee
 
     .. math:: N = \\frac{f}{D}
 
-    À partir de 3.3 V, le diamètre est plafonné à 40 mm et N vaut ``f / 40``.
+    À partir de 35 mm d'ouverture (N = f / 35), le potentiomètre sature à 3.3V.
+    Passé ce point, l'ouverture est évaluée à 40 mm et N vaut ``f / 40``.
 
     Examples
     --------
