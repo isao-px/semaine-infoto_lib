@@ -2,11 +2,19 @@
 
 Bibliothèque **MicroPython** pour Arduino à base d'**ESP32** (p. ex. Nano ESP32), destinée à piloter un obturateur d'appareil photo.
 
-Elle utilise le module `machine` du firmware MicroPython : elle ne fonctionne pas avec Python sur un ordinateur.
+Elle utilise le module `machine` du firmware MicroPython : elle ne peut être utilisée avec Python sur un ordinateur que pour lire la documentation.
 
 ## Installation sur la carte
 
-`mip`, le gestionnaire de paquets de MicroPython, n'utilise pas PyPI. Il faut donc télécharger le paquet sur l'ordinateur, puis le copier sur la carte :
+`mip`, le gestionnaire de paquets de MicroPython, n'utilise pas PyPI. Il faut donc soit le charger depuis Thonny, soit télécharger le paquet sur l'ordinateur, puis le copier sur la carte :
+
+### Depuis Thonny (recommandé)
+
+Dans Thonny, menu **Outils > Gérer les paquets**, rechercher `semaine_infoto` et cliquer sur **Installer**. La bibliothèque pourrait s'afficher comme `semaine-infoto`. 
+
+Si la recherche ne donne aucun résultat, mais prorpose **Try opening the package directly**, cliquer dessus, puis sur **Installer**.
+
+### Depuis l'ordinateur via mpremote
 
 ```sh
 pip install mpremote
