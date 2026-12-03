@@ -464,7 +464,7 @@ def calculate_ouverture(tension_potentiometre = 2.5, f=100, pente=5.45, ordonnee
     4.44
     """
     if tension_potentiometre >= 3.3: # Si le diamètre de l'ouverture est supérieur à 35.5 mm
-        n = f / 40
+        n = f / 40 # Alors on considère que le diamètre de l'ouverture est de 40 mm
     else: # si la tension du potentiomètre est < 3.3 volts
         n = f / ((pente * tension_potentiometre) + ordonnee)
     return n
