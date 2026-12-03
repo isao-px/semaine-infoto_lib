@@ -46,12 +46,20 @@ servo.write(60)
 
 | Élément | Rôle |
 |---|---|
-| `Servo(pin)` | `write(angle)` (0 à 180°), `shutter("open" / "close")` |
-| `Led(pin)` | `on(duration=None)` (durée en ms, bloquant), `off()` |
-| `Potentiometre(pin)` | `update()`, puis `analogRead`, `tensionRead` |
-| `Photoresistance(pin, valeur_de_la_resistance)` | `update()`, puis `analogRead`, `tensionRead`, `ohmRead`, `luxRead` |
-| `Bouton(pin)` | `update()`, puis `is_pressed`, `was_pressed`, `elapsed_time` |
-| `calculate_shutter_speed(lux, n, c, iso)` | Temps de pose en ms |
+| `Servo(pin)` | Servo-moteur de l'obturateur (PWM 50 Hz) |
+| `Servo.write(angle)` | Place le bras à `angle` degrés, borné entre 0 et 180° |
+| `Servo.shutter(action)` | Ouvre (`"open"`, 0°) ou ferme (`"close"`, 60°) l'obturateur |
+| `Led(pin)` | LED sur une sortie numérique |
+| `Led.on(duration=None)` | Allume la LED ; avec `duration` (ms), l'éteint après ce délai (bloquant) |
+| `Led.off()` | Éteint la LED |
+| `Potentiometre(pin)` | Potentiomètre sur une entrée analogique, lu dès la création |
+| `Potentiometre.update()` | Relit le potentiomètre, puis `analogRead` (0 à 65535), `tensionRead` (V) |
+| `Photoresistance(pin, valeur_de_la_resistance, n=2.5, c=250, iso=1)` | Photorésistance en pont diviseur avec une résistance fixe (Ω) |
+| `Photoresistance.update()` | Relit le capteur, puis `analogRead`, `tensionRead` (V), `ohmRead` (Ω), `luxRead` (lx) |
+| `Bouton(pin)` | Bouton-poussoir avec tirage interne vers le haut |
+| `Bouton.update()` | Relit le bouton, puis `is_pressed`, `was_pressed` ; `elapsed_time` est libre pour le programme |
+| `calculate_shutter_speed(lux=1000, n=2.5, c=250, iso=1)` | Temps de pose en ms |
+| `calculate_ouverture(tension_potentiometre=2.5, f=100, pente=5.45, ordonnee=8.92)` | Nombre d'ouverture N à partir de la tension du potentiomètre |
 
 ## Tests
 
