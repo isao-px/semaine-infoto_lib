@@ -1,5 +1,8 @@
 # semaine_infoto
 
+> ### Note de version
+> La version 0.2.4 corrige un bug dans la fonction `calculate_ouverture` : à partir de 3.3 V, le diamètre de l'ouverture est plafonné à 40 mm et non plus à 35 mm.
+
 Bibliothèque **MicroPython** pour Arduino à base d'**ESP32** (p. ex. Nano ESP32), destinée à piloter un obturateur d'appareil photo.
 
 Elle utilise le module `machine` du firmware MicroPython : elle ne peut être utilisée avec Python sur un ordinateur que pour lire la documentation.
@@ -27,20 +30,51 @@ Si `:lib` existe déjà, ignorer l'erreur de `mkdir`.
 
 Depuis une copie locale du dépôt, dans le dossier de la bibliothèque, `mpremote mip install package.json` suffit.
 
-## Utilisation
+## Documentation
+
+La documentation n'est disponible que sur Python sur ordinateur. En microPython, elle est écrasée. 
+
+Une aide est disponible pour chaque fonction et chaque classe. Par exemple, pour la classe `Led` :
 
 ```python
-from semaine_infoto import Led, Photoresistance, Servo, calculate_shutter_speed
+import semaine_infoto as si
 
-led = Led(8)
-servo = Servo(9)
-capteur = Photoresistance("A6", 10000)
-
-capteur.update()
-temps_ms = calculate_shutter_speed(lux=capteur.luxRead, n=2.5, c=250, iso=1)
-led.on(duration=500)
-servo.write(60)
+help(si.Led)
 ```
+
+Il est aussi possible d'afficher la documentation de la bibliothèque entière :
+
+```python
+import semaine_infoto as si
+
+help(si)
+```
+
+## Utilisation
+
+Exemple d'utilisation de la bibliothèque pour piloter un obturateur d'appareil photo avec un ESP32, un servo-moteur, une photoresistance, un potentiomètre, un bouton et une LED :
+
+```python
+from semaine_infoto import *
+
+led = Led("D6")
+servo = Servo("D2")
+bouton = Bouton("A3")
+photoresistance = Photoresistance("A6", 10000)
+potentiometre = Potentiometre("A0")
+
+bouton.update()
+photoresistance.update()
+potentiometre.update()
+
+temps_ms = calculate_shutter_speed(lux=photoresistance.luxRead, n=2.5, c=250, iso=1)
+led.on(duration=500)
+
+if bouton.is_pressed and not bouton.was_pressed:
+    servo.shutter("open")
+```
+
+La présentation des commandes n'est pas exhaustive. Pour plus de détails, consulter la documentation.
 
 ## Contenu
 
