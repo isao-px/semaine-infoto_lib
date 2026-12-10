@@ -6,7 +6,7 @@ from time import ticks_ms, sleep_ms
 # Définition des constantes matérielles
 VALEUR_DE_LA_RESISTANCE = 10000                     # Valeur de la résistance de la photoresistance
 CIRCUIT_PHOTORESISTANCE_PIN = "A6"                  # Pin du circuit de la photoresistance
-BOUTON_PIN = "A3"                                   # Pin du bouton
+BOUTON_PIN = "D3"                                   # Pin du bouton
 LED_PIN = "D6"                                      # Pin de la LED
 SERVO_PIN = "D2"                                    # Pin du servo-moteur
 POTENTIOMETRE_PIN = "A0"                            # Pin du potentiomètre
