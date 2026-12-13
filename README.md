@@ -74,8 +74,8 @@ led.on(duration=(500, 500, 500))
 if bouton.is_pressed and not bouton.was_pressed:
     servo.shutter("open")
 ```
-
-La présentation des commandes n'est pas exhaustive. Pour plus de détails, consulter la documentation.
+> [!WARNING]
+> La présentation des commandes n'est pas exhaustive. Pour plus de détails, consulter la documentation.
 
 ## Contenu
 
