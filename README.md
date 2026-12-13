@@ -1,7 +1,7 @@
 # semaine_infoto
 
 > ### Note de version
-> La version 0.2.4 corrige un bug dans la fonction `calculate_ouverture` : à partir de 3.3 V, le diamètre de l'ouverture est plafonné à 40 mm et non plus à 35 mm.
+> La version 0.2.5 modifie la fonction d'allumage de LED : son appel n'est plus bloquant et supporte les tuples de durées.
 
 Bibliothèque **MicroPython** pour Arduino à base d'**ESP32** (p. ex. Nano ESP32), destinée à piloter un obturateur d'appareil photo.
 
@@ -32,7 +32,8 @@ Depuis une copie locale du dépôt, dans le dossier de la bibliothèque, `mpremo
 
 ## Documentation
 
-La documentation n'est disponible que sur Python sur ordinateur. En microPython, elle est écrasée. 
+> [!TIP]
+> La documentation n'est disponible que sur Python sur ordinateur. En microPython, elle est écrasée. 
 
 Une aide est disponible pour chaque fonction et chaque classe. Par exemple, pour la classe `Led` :
 
@@ -68,7 +69,7 @@ photoresistance.update()
 potentiometre.update()
 
 temps_ms = calculate_shutter_speed(lux=photoresistance.luxRead, n=2.5, c=250, iso=1)
-led.on(duration=500)
+led.on(duration=(500, 500, 500))
 
 if bouton.is_pressed and not bouton.was_pressed:
     servo.shutter("open")
@@ -78,22 +79,22 @@ La présentation des commandes n'est pas exhaustive. Pour plus de détails, cons
 
 ## Contenu
 
-| Élément | Rôle |
-|---|---|
-| `Servo(pin)` | Servo-moteur de l'obturateur (PWM 50 Hz) |
-| `Servo.write(angle)` | Place le bras à `angle` degrés, borné entre 0 et 180° |
-| `Servo.shutter(action)` | Ouvre (`"open"`, 0°) ou ferme (`"close"`, 60°) l'obturateur |
-| `Led(pin)` | LED sur une sortie numérique |
-| `Led.on(duration=None)` | Allume la LED ; avec `duration` (ms), l'éteint après ce délai (bloquant) |
-| `Led.off()` | Éteint la LED |
-| `Potentiometre(pin)` | Potentiomètre sur une entrée analogique, lu dès la création |
-| `Potentiometre.update()` | Relit le potentiomètre, puis `analogRead` (0 à 65535), `tensionRead` (V) |
-| `Photoresistance(pin, valeur_de_la_resistance, n=2.5, c=250, iso=1)` | Photorésistance en pont diviseur avec une résistance fixe (Ω) |
-| `Photoresistance.update()` | Relit le capteur, puis `analogRead`, `tensionRead` (V), `ohmRead` (Ω), `luxRead` (lx) |
-| `Bouton(pin)` | Bouton-poussoir avec tirage interne vers le haut |
-| `Bouton.update()` | Relit le bouton, puis `is_pressed`, `was_pressed` ; `elapsed_time` est libre pour le programme |
-| `calculate_shutter_speed(lux=1000, n=2.5, c=250, iso=1)` | Temps de pose en ms |
-| `calculate_ouverture(tension_potentiometre=2.5, f=100, pente=5.45, ordonnee=8.92)` | Nombre d'ouverture N à partir de la tension du potentiomètre |
+| Élément | Rôle                                                                                                                                                                                  |
+|---|---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `Servo(pin)` | Servo-moteur de l'obturateur (PWM 50 Hz)                                                                                                                                              |
+| `Servo.write(angle)` | Place le bras à `angle` degrés, borné entre 0 et 180°                                                                                                                                 |
+| `Servo.shutter(action)` | Ouvre (`"open"`, 0°) ou ferme (`"close"`, 60°) l'obturateur                                                                                                                           |
+| `Led(pin)` | LED sur une sortie numérique                                                                                                                                                          |
+| `Led.on(duration=None)` | Allume la LED indéfiniment par défaut ; avec un integer dans `duration` (ms), l'éteint après ce délai ; avec un tuple, l'allume et l'éteint alternativement selon les temps précisés. |
+| `Led.off()` | Éteint la LED                                                                                                                                                                         |
+| `Potentiometre(pin)` | Potentiomètre sur une entrée analogique, lu dès la création                                                                                                                           |
+| `Potentiometre.update()` | Relit le potentiomètre, puis `analogRead` (0 à 65535), `tensionRead` (V)                                                                                                              |
+| `Photoresistance(pin, valeur_de_la_resistance, n=2.5, c=250, iso=1)` | Photorésistance en pont diviseur avec une résistance fixe (Ω)                                                                                                                         |
+| `Photoresistance.update()` | Relit le capteur, puis `analogRead`, `tensionRead` (V), `ohmRead` (Ω), `luxRead` (lx)                                                                                                 |
+| `Bouton(pin)` | Bouton-poussoir avec tirage interne vers le haut                                                                                                                                      |
+| `Bouton.update()` | Relit le bouton, puis `is_pressed`, `was_pressed` ; `elapsed_time` est libre pour le programme                                                                                        |
+| `calculate_shutter_speed(lux=1000, n=2.5, c=250, iso=1)` | Temps de pose en ms                                                                                                                                                                   |
+| `calculate_ouverture(tension_potentiometre=2.5, f=100, pente=5.45, ordonnee=8.92)` | Nombre d'ouverture N à partir de la tension du potentiomètre                                                                                                                          |
 
 ## Tests
 
