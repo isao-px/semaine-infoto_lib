@@ -129,11 +129,15 @@ class Led:
     Examples
     --------
     >>> led = Led("D12")
-    >>> led.on(duration=500)  # allume la LED pendant 500 ms
+    >>> led.on(duration=500)                # Allume la LED pendant 500 ms
+    >>> led.on(duration=(500, 500, 500))    # LED allumée pendant 500 ms, éteinte pendant 500 ms, allumée pendant 500 ms
+    >>> led.off()                           # Éteint la LED
     """
 
     def __init__(self, pin):
         self.obj = Pin(pin, Pin.OUT)
+        self.timer = Timer(-1)
+        self.seq = None
 
     def on(self, duration=None):
         """
@@ -141,10 +145,11 @@ class Led:
 
         Parameters
         ----------
-        duration : int, optional
-            Durée d'allumage, en millisecondes. Si elle est fournie, la LED
-            s'éteint automatiquement une fois ce délai écoulé. Par défaut
-            (``None``), la LED reste allumée.
+        duration : int, tuple, optional
+            Durée d'allumage, en millisecondes. Si un integer est fourni, la LED
+            s'éteint automatiquement une fois ce délai écoulé. Si un tuple est fourni,
+            la LED s'allume et s'éteint alternativement pour chaque durée du tuple.
+            Par défaut (``None``), la LED reste allumée.
 
         Returns
         -------
@@ -152,13 +157,21 @@ class Led:
 
         Notes
         -----
-        Si `duration` est fournie, l'appel est bloquant : le programme
-        attend la fin du délai avant de continuer.
+        Peu import que le nombre de cycles soit pair ou impair : la LED s'éteint à la fin de la séquence.
         """
-        self.obj.value(1)
-        if duration is not None:
-            sleep_ms(duration)
-            self.off()
+        self.timer.deinit()
+
+        # Si la durée est None : early return
+        if duration is None:
+            self.timer.deinit()
+            self.seq = None
+            self.obj.value(1)
+            return
+
+        # On harmonise l'integer en tuple si besoin et lance la séquence
+        self.obj.value(0)
+        self.seq = iter((duration,)) if isinstance(duration, int) else iter(duration)
+        self._switch_callback()
 
     def off(self):
         """
@@ -168,7 +181,18 @@ class Led:
         -------
         None
         """
+        self.timer.deinit()
+        self.seq = None
         self.obj.value(0)
+
+    def _switch_callback(self, _=None):
+        try:
+            duration = next(self.seq)
+            self.obj.value(not self.obj.value())
+            self.timer.init(mode=Timer.ONE_SHOT, period=duration, callback=self._switch_callback)
+        except StopIteration:
+            self.obj.value(0)
+            self.seq = None
 
 class Potentiometre:
     """
