@@ -16,7 +16,7 @@ analogique-numérique sont lus sur 16 bits (0 à 65535) avec une tension
 de référence de 3,3 V.
 """
 try:
-    from machine import Pin, PWM, ADC
+    from machine import Pin, PWM, ADC, Timer
     from time import sleep_ms
 except ImportError:
     pass
