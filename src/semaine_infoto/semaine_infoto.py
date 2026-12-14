@@ -62,14 +62,12 @@ class Servo:
         # Initialisation du PWM pour le servo
         self.obj = PWM(Pin(pin), freq=50)
         self._timer = Timer(-1)             # Timer pour le servo
-        # Indique si le servo est en train de travailler (True) ou non (False)
-        self._is_working = False
 
         self._periode = 20                  # Période en ms
         self._t_min = 0.5                   # Durée d'impulsion minimale en ms
         self._t_max = 2.5                   # Durée d'impulsion maximale en ms
 
-    def write(self, angle):
+    def write(self, angle, hold=False):
         """
         Place le bras du servo à l'angle demandé.
 
@@ -83,11 +81,14 @@ class Servo:
             Angle cible, en degrés. Une valeur hors de l'intervalle
             [0, 180] est ramenée à la borne la plus proche.
 
+        hold : bool, optional
+            Si ``False`` (par défaut), le signal PWM est coupé après 500 ms.
+            Le servo se relâche et le bras est libre.
+
         Returns
         -------
         None
         """
-        self._is_working = True
         # Bornage de l'angle
         angle = min(180, angle)
         angle = max(0, angle)
@@ -98,10 +99,11 @@ class Servo:
         self.obj.duty_u16(cycles)
 
         # Relâche le servo si not _is_working
-        self._timer.init(mode=Timer.ONE_SHOT, period=500,
+        if not hold:
+            self._timer.init(mode=Timer.ONE_SHOT, period=500,
                          callback=self._off_callback)
 
-    def shutter(self, action):
+    def shutter(self, action, hold=False):
         """
         Ouvre ou ferme l'obturateur.
 
@@ -110,6 +112,10 @@ class Servo:
         action : {"open", "close"}
             ``"open"`` ouvre l'obturateur, ``"close"`` le ferme. Toute
             autre valeur est ignorée.
+
+        hold : bool, optional
+            Si ``False`` (par défaut), le signal PWM est coupé après 500 ms.
+            Le servo se relâche et le bras est libre.
 
         Returns
         -------
@@ -121,9 +127,9 @@ class Servo:
         La fermeture place le servo à 60°.
         """
         if action == "open":
-            self.write(-60)
+            self.write(-60, hold=hold)
         elif action == "close":
-            self.write(60)
+            self.write(60, hold=hold)
 
     def off(self):
         """
@@ -139,10 +145,9 @@ class Servo:
         self.obj.duty_u16(0)
 
     def _off_callback(self, _=None):
-        """Coupe le signal PWM si le servo n'est plus sollicité."""
-        if not self._is_working:
-            self.obj.duty_u16(0)
-            self._timer.deinit()
+        """Coupe le signal PWM et réinitialise le timer."""
+        self.obj.duty_u16(0)
+        self._timer.deinit()
 
 
 class Led:
