@@ -26,7 +26,7 @@ class Servo:
     Servo-moteur piloté en PWM, utilisé comme obturateur.
 
     Le servo est commandé par un signal PWM de 50 Hz (période de 20 ms).
-    La durée de l'impulsion, comprise entre `t_min` et `t_max`, fixe
+    La durée de l'impulsion, comprise entre `t_min` et `_t_max`, fixe
     l'angle du bras entre 0° et 180°.
 
     Parameters
@@ -48,11 +48,13 @@ class Servo:
     """
 
     def __init__(self, pin):
-        self.obj= PWM(Pin(pin), freq=50)      # Initialisation du PWM pour le servo
+        self.obj = PWM(Pin(pin), freq=50)       # Initialisation du PWM pour le servo
+        self._timer = Timer(-1)                 # Timer pour le servo
+        self._is_working = False                # Indique si le servo est en train de travailler (True) ou non (False)
 
-        self.T = 20                             # Période en ms
-        self.t_min = 0.5                        # Durée d'impulsion minimale en ms
-        self.t_max = 2.5                        # Durée d'impulsion maximale en ms
+        self._T = 20                             # Période en ms
+        self._t_min = 0.5                       # Durée d'impulsion minimale en ms
+        self._t_max = 2.5                       # Durée d'impulsion maximale en ms
 
     def write(self, angle):
         """
@@ -71,14 +73,18 @@ class Servo:
         -------
         None
         """
+        self._is_working = True
         # Bornage de l'angle
         angle = min(180, angle)
         angle = max(0, angle)
 
         # Calcul de la durée d'impulsion et des cycles
-        t_impulsion = self.t_min + (angle / 180) * (self.t_max - self.t_min)
-        cycles = int(t_impulsion / self.T * 65535)
+        t_impulsion = self._t_min + (angle / 180) * (self._t_max - self._t_min)
+        cycles = int(t_impulsion / self._T * 65535)
         self.obj.duty_u16(cycles)
+
+        # Relâche le servo si not _is_working
+        self._timer.init(mode=Timer.ONE_SHOT, period=500, callback=self._off_callback)
 
     def shutter(self, action):
         """
@@ -104,6 +110,21 @@ class Servo:
         elif action == "close":
             self.write(60)
 
+    def off(self):
+        """
+        Met le signal PWM à zéro et relâche le servomoteur.
+
+        Returns
+        -------
+        None
+        """
+        self.obj.duty_u16(0)
+
+    def _off_callback(self, _=None):
+        if not self._is_working:
+            self.obj.duty_u16(0)
+            self._timer.deinit()
+
 class Led:
     """
     LED de signalisation branchée sur une sortie numérique.
@@ -128,8 +149,8 @@ class Led:
 
     def __init__(self, pin):
         self.obj = Pin(pin, Pin.OUT)
-        self.timer = Timer(-1)
-        self.seq = None
+        self._timer = Timer(-1)
+        self._seq = None
 
     def on(self, duration=None):
         """
@@ -151,18 +172,18 @@ class Led:
         -----
         Peu import que le nombre de cycles soit pair ou impair : la LED s'éteint à la fin de la séquence.
         """
-        self.timer.deinit()
+        self._timer.deinit()
 
         # Si la durée est None : early return
         if duration is None:
-            self.timer.deinit()
-            self.seq = None
+            self._timer.deinit()
+            self._seq = None
             self.obj.value(1)
             return
 
         # On harmonise l'integer en tuple si besoin et lance la séquence
         self.obj.value(0)
-        self.seq = iter((duration,)) if isinstance(duration, int) else iter(duration)
+        self._seq = iter((duration,)) if isinstance(duration, int) else iter(duration)
         self._switch_callback()
 
     def off(self):
@@ -173,18 +194,18 @@ class Led:
         -------
         None
         """
-        self.timer.deinit()
-        self.seq = None
+        self._timer.deinit()
+        self._seq = None
         self.obj.value(0)
 
     def _switch_callback(self, _=None):
         try:
-            duration = next(self.seq)
+            duration = next(self._seq)
             self.obj.value(not self.obj.value())
-            self.timer.init(mode=Timer.ONE_SHOT, period=duration, callback=self._switch_callback)
+            self._timer.init(mode=Timer.ONE_SHOT, period=duration, callback=self._switch_callback)
         except StopIteration:
             self.obj.value(0)
-            self.seq = None
+            self._seq = None
 
 class Potentiometre:
     """
