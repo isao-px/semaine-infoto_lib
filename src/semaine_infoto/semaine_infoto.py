@@ -39,12 +39,6 @@ class Servo:
     ----------
     obj : machine.PWM
         Sortie PWM qui génère le signal de commande.
-    T : float
-        Période du signal PWM, en millisecondes (20 ms).
-    t_min : float
-        Durée d'impulsion correspondant à 0°, en millisecondes (0,5 ms).
-    t_max : float
-        Durée d'impulsion correspondant à 180°, en millisecondes (2,5 ms).
 
     Examples
     --------
