@@ -366,10 +366,9 @@ class Photoresistance:
     >>> capteur.lux_read
     """
 
-    def __init__(self, pin, valeur_de_la_resistance, n=2.5, c=250, iso=1):
+    def __init__(self, pin, valeur_de_la_resistance, c=250, iso=1):
         self.obj = ADC(Pin(pin))
         self.valeur_de_la_resistance = valeur_de_la_resistance
-        self.n = n
         self.c = c
         self.iso = iso
 
@@ -409,7 +408,8 @@ class Photoresistance:
         lecture = min(max(self.analog_read, 1), 65534)
         self.tension_read = (lecture / 65535) * 3.3
         self.ohm_read = (self.valeur_de_la_resistance
-                         * (3.3 - self.tension_read) / self.tension_read)
+                         * (3.3 - self.tension_read)
+                         / self.tension_read)
         self.lux_read = 3 * pow(10, 7) * pow(self.ohm_read, -1.4)
 
 
