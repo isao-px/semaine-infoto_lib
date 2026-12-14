@@ -21,13 +21,15 @@ try:
 except ImportError:
     pass
 
+
 class Servo:
     """
     Servo-moteur piloté en PWM, utilisé comme obturateur.
 
     Le servo est commandé par un signal PWM de 50 Hz (période de 20 ms).
-    La durée de l'impulsion, comprise entre `t_min` et `_t_max`, fixe
-    l'angle du bras entre 0° et 180°.
+    La durée de l'impulsion, comprise entre 0,5 ms et 2,5 ms, fixe
+    l'angle du bras entre 0° et 180°. Le signal est coupé 500 ms après
+    chaque mouvement pour mettre le servo en veille.
 
     Parameters
     ----------
@@ -40,6 +42,15 @@ class Servo:
     obj : machine.PWM
         Sortie PWM qui génère le signal de commande.
 
+    Methods
+    -------
+    write(angle)
+        Place le bras du servo à l'angle demandé.
+    shutter(action)
+        Ouvre ou ferme l'obturateur.
+    off()
+        Coupe le signal PWM et relâche le servo.
+
     Examples
     --------
     >>> servo = Servo("D2")
@@ -48,20 +59,23 @@ class Servo:
     """
 
     def __init__(self, pin):
-        self.obj = PWM(Pin(pin), freq=50)       # Initialisation du PWM pour le servo
-        self._timer = Timer(-1)                 # Timer pour le servo
-        self._is_working = False                # Indique si le servo est en train de travailler (True) ou non (False)
+        # Initialisation du PWM pour le servo
+        self.obj = PWM(Pin(pin), freq=50)
+        self._timer = Timer(-1)             # Timer pour le servo
+        # Indique si le servo est en train de travailler (True) ou non (False)
+        self._is_working = False
 
-        self._T = 20                             # Période en ms
-        self._t_min = 0.5                       # Durée d'impulsion minimale en ms
-        self._t_max = 2.5                       # Durée d'impulsion maximale en ms
+        self._periode = 20                  # Période en ms
+        self._t_min = 0.5                   # Durée d'impulsion minimale en ms
+        self._t_max = 2.5                   # Durée d'impulsion maximale en ms
 
     def write(self, angle):
         """
         Place le bras du servo à l'angle demandé.
 
         L'angle est d'abord borné entre 0° et 180°, puis converti en durée
-        d'impulsion, puis en rapport cyclique sur 16 bits.
+        d'impulsion, puis en rapport cyclique sur 16 bits. Un minuteur
+        coupe ensuite le signal après 500 ms (mise en veille).
 
         Parameters
         ----------
@@ -80,11 +94,12 @@ class Servo:
 
         # Calcul de la durée d'impulsion et des cycles
         t_impulsion = self._t_min + (angle / 180) * (self._t_max - self._t_min)
-        cycles = int(t_impulsion / self._T * 65535)
+        cycles = int(t_impulsion / self._periode * 65535)
         self.obj.duty_u16(cycles)
 
         # Relâche le servo si not _is_working
-        self._timer.init(mode=Timer.ONE_SHOT, period=500, callback=self._off_callback)
+        self._timer.init(mode=Timer.ONE_SHOT, period=500,
+                         callback=self._off_callback)
 
     def shutter(self, action):
         """
@@ -112,7 +127,10 @@ class Servo:
 
     def off(self):
         """
-        Met le signal PWM à zéro et relâche le servomoteur.
+        Coupe le signal PWM et relâche le servo.
+
+        Le bras n'est plus maintenu en position et peut être déplacé
+        à la main.
 
         Returns
         -------
@@ -121,9 +139,11 @@ class Servo:
         self.obj.duty_u16(0)
 
     def _off_callback(self, _=None):
+        """Coupe le signal PWM si le servo n'est plus sollicité."""
         if not self._is_working:
             self.obj.duty_u16(0)
             self._timer.deinit()
+
 
 class Led:
     """
@@ -139,12 +159,19 @@ class Led:
     obj : machine.Pin
         Broche configurée en sortie.
 
+    Methods
+    -------
+    on(duration=None)
+        Allume la LED, en continu, pendant une durée ou selon une séquence.
+    off()
+        Éteint la LED et interrompt toute séquence en cours.
+
     Examples
     --------
     >>> led = Led("D12")
-    >>> led.on(duration=500)                # Allume la LED pendant 500 ms
-    >>> led.on(duration=(500, 500, 500))    # LED allumée pendant 500 ms, éteinte pendant 500 ms, allumée pendant 500 ms
-    >>> led.off()                           # Éteint la LED
+    >>> led.on(duration=500)              # Allumée 500 ms
+    >>> led.on(duration=(500, 500, 500))  # Allumée, éteinte, allumée
+    >>> led.off()                         # Éteint la LED
     """
 
     def __init__(self, pin):
@@ -154,15 +181,18 @@ class Led:
 
     def on(self, duration=None):
         """
-        Allume la LED, éventuellement pendant une durée donnée.
+        Allume la LED, en continu, pendant une durée ou selon une séquence.
+
+        Toute séquence en cours est d'abord interrompue. La séquence est
+        gérée par un minuteur : l'appel n'est pas bloquant.
 
         Parameters
         ----------
-        duration : int, tuple, optional
-            Durée d'allumage, en millisecondes. Si un integer est fourni, la LED
-            s'éteint automatiquement une fois ce délai écoulé. Si un tuple est fourni,
-            la LED s'allume et s'éteint alternativement pour chaque durée du tuple.
-            Par défaut (``None``), la LED reste allumée.
+        duration : int or tuple of int, optional
+            Durée(s) en millisecondes. Un entier allume la LED pendant
+            cette durée. Un tuple alterne allumage et extinction, en
+            commençant par l'allumage, pour chaque durée du tuple. Par
+            défaut (``None``), la LED reste allumée.
 
         Returns
         -------
@@ -170,7 +200,8 @@ class Led:
 
         Notes
         -----
-        Peu import que le nombre de cycles soit pair ou impair : la LED s'éteint à la fin de la séquence.
+        Que le tuple ait un nombre pair ou impair d'éléments, la LED est
+        toujours éteinte à la fin de la séquence.
         """
         self._timer.deinit()
 
@@ -183,12 +214,14 @@ class Led:
 
         # On harmonise l'integer en tuple si besoin et lance la séquence
         self.obj.value(0)
-        self._seq = iter((duration,)) if isinstance(duration, int) else iter(duration)
+        if isinstance(duration, int):
+            duration = (duration,)
+        self._seq = iter(duration)
         self._switch_callback()
 
     def off(self):
         """
-        Éteint la LED.
+        Éteint la LED et interrompt toute séquence en cours.
 
         Returns
         -------
@@ -199,13 +232,16 @@ class Led:
         self.obj.value(0)
 
     def _switch_callback(self, _=None):
+        """Inverse l'état de la LED et programme l'étape suivante."""
         try:
             duration = next(self._seq)
             self.obj.value(not self.obj.value())
-            self._timer.init(mode=Timer.ONE_SHOT, period=duration, callback=self._switch_callback)
+            self._timer.init(mode=Timer.ONE_SHOT, period=duration,
+                             callback=self._switch_callback)
         except StopIteration:
             self.obj.value(0)
             self._seq = None
+
 
 class Potentiometre:
     """
@@ -224,30 +260,35 @@ class Potentiometre:
     ----------
     obj : machine.ADC
         Convertisseur analogique-numérique associé à la broche.
-    analogRead : int
+    analog_read : int
         Dernière valeur brute lue, entre 0 et 65535.
-    tensionRead : float
+    tension_read : float
         Dernière tension mesurée, en volts (entre 0 et 3,3 V).
+
+    Methods
+    -------
+    update()
+        Relit le potentiomètre et met à jour les mesures.
 
     Examples
     --------
     >>> pot = Potentiometre("A0")
     >>> pot.update()
-    >>> pot.tensionRead
+    >>> pot.tension_read
     1.65
     """
 
     def __init__(self, pin):
         self.obj = ADC(Pin(pin))
 
-        self.analogRead = self.obj.read_u16()
-        self.tensionRead = (self.obj.read_u16() / 65535) * 3.3
+        self.analog_read = self.obj.read_u16()
+        self.tension_read = (self.obj.read_u16() / 65535) * 3.3
 
     def update(self):
         """
         Relit le potentiomètre et met à jour les mesures.
 
-        Met à jour `analogRead` et `tensionRead`.
+        Met à jour `analog_read` et `tension_read`.
 
         Returns
         -------
@@ -255,11 +296,12 @@ class Potentiometre:
 
         Notes
         -----
-        Deux lectures distinctes de l'ADC sont faites : `tensionRead` ne
-        correspond donc pas forcément exactement à `analogRead`.
+        Deux lectures distinctes de l'ADC sont faites : `tension_read` ne
+        correspond donc pas forcément exactement à `analog_read`.
         """
-        self.analogRead = self.obj.read_u16()
-        self.tensionRead = (self.obj.read_u16() / 65535) * 3.3
+        self.analog_read = self.obj.read_u16()
+        self.tension_read = (self.obj.read_u16() / 65535) * 3.3
+
 
 class Photoresistance:
     """
@@ -293,45 +335,50 @@ class Photoresistance:
     valeur_de_la_resistance : float
         Résistance fixe du pont diviseur, en ohms.
     n : float
-        Nombre d'ouverture.
-    C : float
-        Constante d'étalonnage du luxmètre.
-    ISO : float
-        Sensibilité du support photosensible.
-    analogRead : int or None
+        Nombre d'ouverture (non utilisé par `update`).
+    c : float
+        Constante d'étalonnage du luxmètre (non utilisée par `update`).
+    iso : float
+        Sensibilité du support photosensible (non utilisée par `update`).
+    analog_read : int or None
         Dernière valeur brute lue (0 à 65535), ``None`` avant le premier
         appel à `update`.
-    tensionRead : float or None
+    tension_read : float or None
         Dernière tension calculée, en volts.
-    ohmRead : float or None
+    ohm_read : float or None
         Dernière résistance calculée de la photorésistance, en ohms.
-    luxRead : float or None
+    lux_read : float or None
         Dernier éclairement calculé, en lux.
+
+    Methods
+    -------
+    update()
+        Relit le capteur et recalcule tension, résistance et éclairement.
 
     Examples
     --------
     >>> capteur = Photoresistance("A6", 10000)
     >>> capteur.update()
-    >>> capteur.luxRead
+    >>> capteur.lux_read
     """
 
     def __init__(self, pin, valeur_de_la_resistance, n=2.5, c=250, iso=1):
         self.obj = ADC(Pin(pin))
         self.valeur_de_la_resistance = valeur_de_la_resistance
         self.n = n
-        self.C = c
-        self.ISO = iso
+        self.c = c
+        self.iso = iso
 
-        self.analogRead = None
-        self.tensionRead = None
-        self.ohmRead = None
-        self.luxRead = None
+        self.analog_read = None
+        self.tension_read = None
+        self.ohm_read = None
+        self.lux_read = None
 
     def update(self):
         """
         Relit le capteur et recalcule tension, résistance et éclairement.
 
-        Met à jour `analogRead`, `tensionRead`, `ohmRead` et `luxRead`.
+        Met à jour `analog_read`, `tension_read`, `ohm_read` et `lux_read`.
 
         Returns
         -------
@@ -349,15 +396,18 @@ class Photoresistance:
 
         La valeur brute est bornée entre 1 et 65534 avant le calcul pour
         éviter une division par zéro aux extrêmes (0 V ou 3,3 V).
-        `analogRead` conserve la valeur brute non bornée.
+        `analog_read` conserve la valeur brute non bornée.
         """
-        self.analogRead = self.obj.read_u16()
+        self.analog_read = self.obj.read_u16()
         # Bornage pour éviter une division par zéro aux extrêmes :
-        # 0 -> tension nulle (division ligne suivante), 65535 -> résistance nulle (pow(0, -1.4))
-        lecture = min(max(self.analogRead, 1), 65534)
-        self.tensionRead = (lecture / 65535) * 3.3
-        self.ohmRead = self.valeur_de_la_resistance * (3.3 - self.tensionRead) / self.tensionRead
-        self.luxRead = 3 * pow(10, 7) * pow(self.ohmRead, -1.4)
+        # 0 -> tension nulle (division ligne suivante),
+        # 65535 -> résistance nulle (pow(0, -1.4))
+        lecture = min(max(self.analog_read, 1), 65534)
+        self.tension_read = (lecture / 65535) * 3.3
+        self.ohm_read = (self.valeur_de_la_resistance
+                         * (3.3 - self.tension_read) / self.tension_read)
+        self.lux_read = 3 * pow(10, 7) * pow(self.ohm_read, -1.4)
+
 
 class Bouton:
     """
@@ -388,6 +438,11 @@ class Bouton:
         principal (par exemple l'instant du dernier appui). Vaut 0 à la
         création.
 
+    Methods
+    -------
+    update()
+        Relit l'état du bouton et mémorise l'état précédent.
+
     Examples
     --------
     >>> bouton = Bouton("A3")
@@ -405,7 +460,7 @@ class Bouton:
 
     def update(self):
         """
-        Relit l'état du bouton.
+        Relit l'état du bouton et mémorise l'état précédent.
 
         L'état courant est d'abord recopié dans `was_pressed`, puis
         `is_pressed` reçoit la nouvelle lecture.
@@ -416,6 +471,7 @@ class Bouton:
         """
         self.was_pressed = self.is_pressed
         self.is_pressed = not self.obj.value()
+
 
 def calculate_shutter_speed(lux=1000, n=2.5, c=250, iso=1):
     """
@@ -453,10 +509,12 @@ def calculate_shutter_speed(lux=1000, n=2.5, c=250, iso=1):
     >>> calculate_shutter_speed(lux=1000, n=2.5, c=250, iso=1)
     1562.5
     """
-    shutter_speed = (pow(n,2) * c) / (iso * lux) * 1000
+    shutter_speed = (pow(n, 2) * c) / (iso * lux) * 1000
     return shutter_speed
 
-def calculate_ouverture(tension_potentiometre = 2.5, f=100, pente=5.45, ordonnee=8.92):
+
+def calculate_ouverture(tension_potentiometre = 2.5, f=100, pente=5.45,
+                        ordonnee=8.92):
     """
     Calcule le nombre d'ouverture à partir de la tension du potentiomètre.
 
@@ -492,16 +550,18 @@ def calculate_ouverture(tension_potentiometre = 2.5, f=100, pente=5.45, ordonnee
 
     .. math:: N = \\frac{f}{D}
 
-    À partir de 35 mm d'ouverture (N = f / 35), le potentiomètre sature à 3.3V.
-    Passé ce point, l'ouverture est évaluée à 40 mm et N vaut ``f / 40``.
+    Lorsque la tension atteint 3,3 V, le potentiomètre est saturé : le
+    diamètre est alors fixé à 40 mm et N vaut ``f / 40``.
 
     Examples
     --------
     >>> round(calculate_ouverture(tension_potentiometre=2.5, f=100), 2)
     4.44
     """
-    if tension_potentiometre >= 3.3: # Si le diamètre de l'ouverture est supérieur à 35.5 mm
-        n = f / 40 # Alors on considère que le diamètre de l'ouverture est de 40 mm
-    else: # si la tension du potentiomètre est < 3.3 volts
+    # Si le diamètre de l'ouverture est supérieur à 35.5 mm
+    if tension_potentiometre >= 3.3:
+        # Alors on considère que le diamètre de l'ouverture est de 40 mm
+        n = f / 40
+    else:  # si la tension du potentiomètre est < 3.3 volts
         n = f / ((pente * tension_potentiometre) + ordonnee)
     return n

@@ -68,7 +68,7 @@ bouton.update()
 photoresistance.update()
 potentiometre.update()
 
-temps_ms = calculate_shutter_speed(lux=photoresistance.luxRead, n=2.5, c=250, iso=1)
+temps_ms = calculate_shutter_speed(lux=photoresistance.lux_read, n=2.5, c=250, iso=1)
 led.on(duration=(500, 500, 500))
 
 if bouton.is_pressed and not bouton.was_pressed:
@@ -88,9 +88,9 @@ if bouton.is_pressed and not bouton.was_pressed:
 | `Led.on(duration=None)` | Allume la LED indéfiniment par défaut ; avec un integer dans `duration` (ms), l'éteint après ce délai ; avec un tuple, l'allume et l'éteint alternativement selon les temps précisés. |
 | `Led.off()` | Éteint la LED                                                                                                                                                                         |
 | `Potentiometre(pin)` | Potentiomètre sur une entrée analogique, lu dès la création                                                                                                                           |
-| `Potentiometre.update()` | Relit le potentiomètre, puis `analogRead` (0 à 65535), `tensionRead` (V)                                                                                                              |
+| `Potentiometre.update()` | Relit le potentiomètre, puis `analog_read` (0 à 65535), `tension_read` (V)                                                                                                              |
 | `Photoresistance(pin, valeur_de_la_resistance, n=2.5, c=250, iso=1)` | Photorésistance en pont diviseur avec une résistance fixe (Ω)                                                                                                                         |
-| `Photoresistance.update()` | Relit le capteur, puis `analogRead`, `tensionRead` (V), `ohmRead` (Ω), `luxRead` (lx)                                                                                                 |
+| `Photoresistance.update()` | Relit le capteur, puis `analog_read`, `tension_read` (V), `ohm_read` (Ω), `lux_read` (lx)                                                                                                 |
 | `Bouton(pin)` | Bouton-poussoir avec tirage interne vers le haut                                                                                                                                      |
 | `Bouton.update()` | Relit le bouton, puis `is_pressed`, `was_pressed` ; `elapsed_time` est libre pour le programme                                                                                        |
 | `calculate_shutter_speed(lux=1000, n=2.5, c=250, iso=1)` | Temps de pose en ms                                                                                                                                                                   |

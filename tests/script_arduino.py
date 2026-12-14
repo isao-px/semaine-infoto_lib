@@ -39,12 +39,12 @@ while True:
     bouton.update()
 
     n = calculate_ouverture(
-        tension_potentiometre = potentiometre.tensionRead,
+        tension_potentiometre = potentiometre.tension_read,
         f = F
     )
 
     shutter_speed = calculate_shutter_speed(
-        lux = photoresistance.luxRead,
+        lux = photoresistance.lux_read,
         n = n,
         c = C,
         iso = ISO

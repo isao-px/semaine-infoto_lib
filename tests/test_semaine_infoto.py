@@ -64,43 +64,43 @@ class TestPotentiometre(unittest.TestCase):
     def test_init(self):
         machine.ADC.return_value.read_u16.return_value = 65535
         pot = si.Potentiometre("A0")
-        self.assertEqual(pot.analogRead, 65535)
-        self.assertAlmostEqual(pot.tensionRead, 3.3)
+        self.assertEqual(pot.analog_read, 65535)
+        self.assertAlmostEqual(pot.tension_read, 3.3)
 
     def test_update(self):
         pot = si.Potentiometre("A0")
         pot.obj.read_u16.return_value = 0
         pot.update()
-        self.assertEqual(pot.analogRead, 0)
-        self.assertEqual(pot.tensionRead, 0)
+        self.assertEqual(pot.analog_read, 0)
+        self.assertEqual(pot.tension_read, 0)
 
 
 class TestPhotoresistance(unittest.TestCase):
     def test_init(self):
         capteur = si.Photoresistance("A6", 10000, n=4, c=300, iso=2)
         self.assertEqual(capteur.valeur_de_la_resistance, 10000)
-        self.assertEqual((capteur.n, capteur.C, capteur.ISO), (4, 300, 2))
-        self.assertIsNone(capteur.analogRead)
-        self.assertIsNone(capteur.tensionRead)
-        self.assertIsNone(capteur.ohmRead)
-        self.assertIsNone(capteur.luxRead)
+        self.assertEqual((capteur.n, capteur.c, capteur.iso), (4, 300, 2))
+        self.assertIsNone(capteur.analog_read)
+        self.assertIsNone(capteur.tension_read)
+        self.assertIsNone(capteur.ohm_read)
+        self.assertIsNone(capteur.lux_read)
 
     def test_update(self):
         capteur = si.Photoresistance("A6", 10000)
         capteur.obj.read_u16.return_value = 32768
         capteur.update()
-        self.assertEqual(capteur.analogRead, 32768)
-        self.assertAlmostEqual(capteur.tensionRead, 1.65, places=3)
-        self.assertAlmostEqual(capteur.ohmRead, 10000, delta=1)
-        self.assertAlmostEqual(capteur.luxRead, 3e7 * capteur.ohmRead ** -1.4)
+        self.assertEqual(capteur.analog_read, 32768)
+        self.assertAlmostEqual(capteur.tension_read, 1.65, places=3)
+        self.assertAlmostEqual(capteur.ohm_read, 10000, delta=1)
+        self.assertAlmostEqual(capteur.lux_read, 3e7 * capteur.ohm_read ** -1.4)
 
     def test_extremes(self):
         capteur = si.Photoresistance("A6", 10000)
         for brut in (0, 65535):
             capteur.obj.read_u16.return_value = brut
             capteur.update()  # ne doit pas lever ZeroDivisionError
-            self.assertEqual(capteur.analogRead, brut)
-            self.assertGreater(capteur.luxRead, 0)
+            self.assertEqual(capteur.analog_read, brut)
+            self.assertGreater(capteur.lux_read, 0)
 
 
 class TestBouton(unittest.TestCase):
