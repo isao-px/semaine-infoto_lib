@@ -207,7 +207,6 @@ class Led:
 
         # Si la durée est None : early return
         if duration is None:
-            self._timer.deinit()
             self._seq = None
             self.obj.value(1)
             return
