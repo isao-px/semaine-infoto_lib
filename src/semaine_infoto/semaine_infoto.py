@@ -336,8 +336,6 @@ class Photoresistance:
         Convertisseur analogique-numérique associé à la broche.
     valeur_de_la_resistance : float
         Résistance fixe du pont diviseur, en ohms.
-    n : float
-        Nombre d'ouverture (non utilisé par `update`).
     c : float
         Constante d'étalonnage du luxmètre.
     iso : float
