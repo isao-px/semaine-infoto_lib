@@ -325,8 +325,6 @@ class Photoresistance:
         diviseur (par exemple ``"A6"``).
     valeur_de_la_resistance : float
         Valeur de la résistance fixe du pont diviseur, en ohms.
-    n : float, optional
-        Nombre d'ouverture associé au capteur. Par défaut 2.5.
     c : float, optional
         Constante d'étalonnage du luxmètre. Par défaut 250.
     iso : float, optional
