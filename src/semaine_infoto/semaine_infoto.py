@@ -83,8 +83,6 @@ class Servo:
 
         # Calcul de la durée d'impulsion correspondante
         t_impulsion = self.t_min + (angle / 180) * (self.t_max - self.t_min)
-
-        # Conversion en cycles
         cycles = int(t_impulsion / self.T * 65535)
         self.obj.duty_u16(cycles)
 
