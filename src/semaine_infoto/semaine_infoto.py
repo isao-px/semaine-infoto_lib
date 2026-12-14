@@ -341,9 +341,9 @@ class Photoresistance:
     n : float
         Nombre d'ouverture (non utilisé par `update`).
     c : float
-        Constante d'étalonnage du luxmètre (non utilisée par `update`).
+        Constante d'étalonnage du luxmètre.
     iso : float
-        Sensibilité du support photosensible (non utilisée par `update`).
+        Sensibilité du support photosensible.
     analog_read : int or None
         Dernière valeur brute lue (0 à 65535), ``None`` avant le premier
         appel à `update`.
