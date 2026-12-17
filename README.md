@@ -1,7 +1,7 @@
 # semaine_infoto
 
 > ### Note de version
-> La version 0.2.5 modifie la fonction d'allumage de LED : son appel n'est plus bloquant et supporte les tuples de durées.
+> Corrections de bugs mineurs et amélioration de la documentation.
 
 Bibliothèque **MicroPython** pour Arduino à base d'**ESP32** (p. ex. Nano ESP32), destinée à piloter un obturateur d'appareil photo.
 

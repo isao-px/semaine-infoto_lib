@@ -362,7 +362,7 @@ class Photoresistance:
     >>> capteur.lux_read
     """
 
-    def __init__(self, pin, valeur_de_la_resistance, c=250, iso=1):
+    def __init__(self, pin, valeur_de_la_resistance, c=250, iso=4):
         self.obj = ADC(Pin(pin))
         self.valeur_de_la_resistance = valeur_de_la_resistance
         self.c = c
@@ -471,7 +471,7 @@ class Bouton:
         self.is_pressed = self.obj.value()
 
 
-def calculate_shutter_speed(lux=1000, n=2.5, c=250, iso=1):
+def calculate_shutter_speed(lux=1000, n=2.5, c=250, iso=4):
     """
     Calcule le temps d'exposition à partir de l'éclairement.
 
@@ -484,7 +484,7 @@ def calculate_shutter_speed(lux=1000, n=2.5, c=250, iso=1):
     c : float, optional
         Constante d'étalonnage du luxmètre. Par défaut 250.
     iso : float, optional
-        Sensibilité du support photosensible. Par défaut 1.
+        Sensibilité du support photosensible. Par défaut 4.
 
     Returns
     -------
@@ -504,7 +504,7 @@ def calculate_shutter_speed(lux=1000, n=2.5, c=250, iso=1):
 
     Examples
     --------
-    >>> calculate_shutter_speed(lux=1000, n=2.5, c=250, iso=1)
+    >>> calculate_shutter_speed(lux=1000, n=2.5, c=250, iso=4)
     1562.5
     """
     shutter_speed = (pow(n, 2) * c) / (iso * lux) * 1000
