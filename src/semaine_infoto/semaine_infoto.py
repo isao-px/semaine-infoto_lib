@@ -415,6 +415,7 @@ class Bouton:
 
     La broche est configurée avec la résistance de tirage interne
     (``PULL_UP``) : elle lit 1 au repos et 0 quand le bouton est appuyé.
+    Les valeurs renvoyée sont inversées par logique.
 
     Parameters
     ----------
@@ -427,7 +428,7 @@ class Bouton:
     obj : machine.Pin
         Broche configurée en entrée avec tirage vers le haut.
     is_pressed : bool
-        État du bouton lors du dernier appel à `update`.
+        État du bouton lors du dernier appel à `update`. (1 pour une pression)
     was_pressed : bool
         État du bouton lors de l'appel précédent à `update`. Comparer les
         deux permet de détecter les fronts montants et descendants.
@@ -468,7 +469,7 @@ class Bouton:
         None
         """
         self.was_pressed = self.is_pressed
-        self.is_pressed = self.obj.value()
+        self.is_pressed = not self.obj.value()
 
 
 def calculate_shutter_speed(lux=1000, n=2.5, c=250, iso=4):
