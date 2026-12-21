@@ -414,7 +414,7 @@ class Bouton:
     Bouton-poussoir branché sur une entrée avec résistance de tirage.
 
     La broche est configurée avec la résistance de tirage interne
-    (``PULL_DOWN``) : elle lit 0 au repos et 1 quand le bouton est appuyé.
+    (``PULL_UP``) : elle lit 1 au repos et 0 quand le bouton est appuyé.
 
     Parameters
     ----------
@@ -425,7 +425,7 @@ class Bouton:
     Attributes
     ----------
     obj : machine.Pin
-        Broche configurée en entrée avec tirage vers le bas.
+        Broche configurée en entrée avec tirage vers le haut.
     is_pressed : bool
         État du bouton lors du dernier appel à `update`.
     was_pressed : bool
@@ -450,7 +450,7 @@ class Bouton:
     """
 
     def __init__(self, pin):
-        self.obj = Pin(pin, Pin.IN, Pin.PULL_DOWN)
+        self.obj = Pin(pin, Pin.IN, Pin.PULL_UP)
 
         self.is_pressed = self.obj.value()
         self.was_pressed = self.is_pressed
