@@ -455,6 +455,7 @@ class Bouton:
 
         self.is_pressed = self.obj.value()
         self.was_pressed = self.is_pressed
+        self.last_press = 0
         self.elapsed_time = 0
 
     def update(self):
@@ -470,6 +471,9 @@ class Bouton:
         """
         self.was_pressed = self.is_pressed
         self.is_pressed = not self.obj.value()
+        if slef.is_pressed and not self.was_pressed:
+            self.last_press = time.ticks_ms()
+        self.elapsed_time = time.ticks_ms() - self.last_press
 
 
 def calculate_shutter_speed(lux=1000, n=2.5, c=250, iso=4):
