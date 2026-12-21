@@ -472,8 +472,8 @@ class Bouton:
         self.was_pressed = self.is_pressed
         self.is_pressed = not self.obj.value()
         if self.is_pressed and not self.was_pressed:
-            self.last_press = time.ticks_ms()
-        self.elapsed_time = time.ticks_ms() - self.last_press
+            self.last_press = ticks_ms()
+        self.elapsed_time = ticks_ms() - self.last_press
 
 
 def calculate_shutter_speed(lux=1000, n=2.5, c=250, iso=4):
