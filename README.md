@@ -1,7 +1,7 @@
 # semaine_infoto
 
 > ### Note de version
-> Corrections de bugs mineurs et amélioration de la documentation.
+> Corrections du fonctionnement du bouton : passage en pull-up avec inversion pour la lecture de l'état. Modification du mode de fonctionnement de la LED : passage en PWM. Ajout d'une fonction waving (imitant un effet de respiration) pour la LED. MàJ de la documentation.
 
 Bibliothèque **MicroPython** pour Arduino à base d'**ESP32** (p. ex. Nano ESP32), destinée à piloter un obturateur d'appareil photo.
 
