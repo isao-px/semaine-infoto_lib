@@ -17,7 +17,7 @@ de référence de 3,3 V.
 """
 try:
     from machine import Pin, PWM, ADC, Timer
-    from time import sleep_ms
+    from time import sleep_ms, ticks_ms
 except ImportError:
     pass
 
