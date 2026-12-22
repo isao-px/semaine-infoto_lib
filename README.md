@@ -1,6 +1,6 @@
 # semaine_infoto
 
-> ### Note de version
+> ### Note de version (0.2.8)
 > Création de modes de lissage dans le calcul du temps de pause. Restructuration de la documentation. Correction de bugs mineurs. Mise à jour du fichier de tests sur matériel simulé.
 
 Bibliothèque **MicroPython** pour Arduino à base d'**ESP32** (p. ex. Nano ESP32), destinée à piloter un obturateur d'appareil photo.
