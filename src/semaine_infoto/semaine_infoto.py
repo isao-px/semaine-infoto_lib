@@ -3,7 +3,7 @@
 Bibliothèque de composants pour l'appareil photo de la semaine infoto.
 
 Ce module regroupe des classes simples pour piloter les composants
-électroniques de l'appareil (servo-moteur de l'obturateur, LED,
+électroniques de l'appareil (servomoteur de l'obturateur, LED,
 potentiomètre, photorésistance et bouton) sous MicroPython, ainsi que
 des fonctions de calcul photographique (vitesse d'obturation et
 ouverture).
@@ -12,7 +12,7 @@ Notes
 -----
 Toutes les tensions sont exprimées en volts, les durées en
 millisecondes et les résistances en ohms. Les convertisseurs
-analogique-numérique sont lus sur 16 bits (0 à 65535) avec une tension
+analogique-numériques sont lus sur 16 bits (0 à 65535) avec une tension
 de référence de 3,3 V.
 """
 try:
@@ -152,7 +152,12 @@ class Servo:
 
 class Led:
     """
-    LED de signalisation branchée sur une sortie numérique.
+    LED de signalisation pilotée en PWM.
+
+    La luminosité est réglée par le rapport cyclique du signal PWM,
+    compris entre 0 (éteinte) et 1023 (pleine luminosité). Toutes les
+    séquences et tous les effets sont gérés par des minuteurs : aucun
+    appel n'est bloquant.
 
     Parameters
     ----------
@@ -161,35 +166,42 @@ class Led:
 
     Attributes
     ----------
-    obj : machine.Pin
-        Broche configurée en sortie.
+    obj : machine.PWM
+        Sortie PWM qui commande la LED.
 
     Methods
     -------
     on(duration=None)
         Allume la LED, en continu, pendant une durée ou selon une séquence.
     off()
-        Éteint la LED et interrompt toute séquence en cours.
+        Éteint la LED et interrompt toute séquence ou tout effet en cours.
+    waving(duration=None)
+        Fait varier progressivement la luminosité (effet de respiration).
 
     Examples
     --------
     >>> led = Led("D12")
     >>> led.on(duration=500)              # Allumée 500 ms
     >>> led.on(duration=(500, 500, 500))  # Allumée, éteinte, allumée
+    >>> led.waving(duration=5000)         # Respiration pendant 5 s
     >>> led.off()                         # Éteint la LED
     """
 
     def __init__(self, pin):
-        self.obj = Pin(pin, Pin.OUT)
-        self._timer = Timer(-1)
+        self.obj = PWM(Pin(pin, Pin.OUT))
+        self._switching_timer = Timer(-1)
+        self._waving_timer = Timer(-1)
+        self._waving_timeout = Timer(-1)
         self._seq = None
+        self._waving = {"climbing": True, "state": 0}
 
     def on(self, duration=None):
         """
         Allume la LED, en continu, pendant une durée ou selon une séquence.
 
-        Toute séquence en cours est d'abord interrompue. La séquence est
-        gérée par un minuteur : l'appel n'est pas bloquant.
+        Toute séquence en cours, ainsi qu'un effet `waving`, est d'abord
+        interrompue. La séquence est gérée par un minuteur : l'appel n'est
+        pas bloquant.
 
         Parameters
         ----------
@@ -208,43 +220,100 @@ class Led:
         Que le tuple ait un nombre pair ou impair d'éléments, la LED est
         toujours éteinte à la fin de la séquence.
         """
-        self._timer.deinit()
+        self._switching_timer.deinit()
+        self._waving_timer.deinit()
+        self._waving_timeout.deinit()
 
         # Si la durée est None : early return
         if duration is None:
             self._seq = None
-            self.obj.value(1)
+            self.obj.duty(1023)
             return
 
-        # On harmonise l'integer en tuple si besoin et lance la séquence
-        self.obj.value(0)
+        # Unification en tuple
+        self.obj.duty(0)
         if isinstance(duration, int):
             duration = (duration,)
         self._seq = iter(duration)
         self._switch_callback()
 
-    def off(self):
+    def off(self, _=None):
         """
-        Éteint la LED et interrompt toute séquence en cours.
+        Éteint la LED et interrompt toute séquence ou tout effet en cours.
+
+        Parameters
+        ----------
+        _ : machine.Timer, optional
+            Ignoré. Permet d'utiliser `off` directement comme callback
+            d'un minuteur, qui lui passe le minuteur en argument.
 
         Returns
         -------
         None
         """
-        self._timer.deinit()
+        self._switching_timer.deinit()
+        self._waving_timer.deinit()
+        self._waving_timeout.deinit()
         self._seq = None
-        self.obj.value(0)
+        self.obj.duty(0)
 
     def _switch_callback(self, _=None):
         """Inverse l'état de la LED et programme l'étape suivante."""
         try:
             duration = next(self._seq)
-            self.obj.value(not self.obj.value())
-            self._timer.init(mode=Timer.ONE_SHOT, period=duration,
-                             callback=self._switch_callback)
+            self.obj.duty(1023 if self.obj.duty() == 0 else 0)
+            self._switching_timer.init(mode=Timer.ONE_SHOT, period=duration,
+                                       callback=self._switch_callback)
         except StopIteration:
-            self.obj.value(0)
+            self.obj.duty(0)
             self._seq = None
+
+    def waving(self, duration=None):
+        """
+        Fait varier progressivement la luminosité (effet de respiration).
+
+        La luminosité monte puis descend d'un pas toutes les 2 ms, soit
+        environ 2 s par montée ou par descente (un cycle d'environ 4 s).
+        L'effet est géré par un minuteur : l'appel n'est pas bloquant.
+
+        Parameters
+        ----------
+        duration : int, optional
+            Durée de l'effet, en millisecondes. La LED est éteinte à la
+            fin. Par défaut (``None``), l'effet continue sans fin.
+
+        Returns
+        -------
+        None
+
+        Notes
+        -----
+        Une séquence lancée par `on` est d'abord interrompue. Pour arrêter
+        l'effet, appeler `off` (ou `on`).
+        """
+        self._switching_timer.deinit()
+        self._waving_timeout.deinit()
+        self._seq = None
+
+        self._waving["state"] = 0
+        self._waving_timer.init(mode=Timer.ONE_SHOT, period=2,
+                                callback=self._waving_callback)
+
+        if duration is not None:
+            self._waving_timeout.init(mode=Timer.ONE_SHOT, period=duration,
+                                      callback=self.off)
+
+    def _waving_callback(self, _=None):
+        """Avance la rampe de luminosité d'un pas et programme le suivant."""
+        if self._waving["state"] <= 0:
+            self._waving["climbing"] = True
+        elif self._waving["state"] >= 1023:
+            self._waving["climbing"] = False
+
+        self._waving["state"] += 1 if self._waving["climbing"] else -1
+        self.obj.duty(self._waving["state"])
+        self._waving_timer.init(mode=Timer.ONE_SHOT, period=2,
+                                callback=self._waving_callback)
 
 
 class Potentiometre:
@@ -328,7 +397,7 @@ class Photoresistance:
     c : float, optional
         Constante d'étalonnage du luxmètre. Par défaut 250.
     iso : float, optional
-        Sensibilité du support photosensible. Par défaut 1.
+        Sensibilité du support photosensible. Par défaut 4.
 
     Attributes
     ----------
@@ -415,7 +484,8 @@ class Bouton:
 
     La broche est configurée avec la résistance de tirage interne
     (``PULL_UP``) : elle lit 1 au repos et 0 quand le bouton est appuyé.
-    Les valeurs renvoyée sont inversées par logique.
+    La lecture est inversée par le programme : `is_pressed` vaut ``True``
+    quand le bouton est appuyé.
 
     Parameters
     ----------
@@ -428,14 +498,17 @@ class Bouton:
     obj : machine.Pin
         Broche configurée en entrée avec tirage vers le haut.
     is_pressed : bool
-        État du bouton lors du dernier appel à `update`. (1 pour une pression)
+        État du bouton lors du dernier appel à `update` : ``True`` si le
+        bouton est appuyé.
     was_pressed : bool
         État du bouton lors de l'appel précédent à `update`. Comparer les
         deux permet de détecter les fronts montants et descendants.
+    last_press : int
+        Valeur de ``ticks_ms()`` au dernier appui détecté, en
+        millisecondes. Vaut 0 à la création.
     elapsed_time : int
-        Horodatage libre, en millisecondes, à la disposition du programme
-        principal (par exemple l'instant du dernier appui). Vaut 0 à la
-        création.
+        Temps écoulé depuis le dernier appui, en millisecondes, recalculé
+        à chaque appel à `update`. Vaut 0 à la création.
 
     Methods
     -------
@@ -453,7 +526,7 @@ class Bouton:
     def __init__(self, pin):
         self.obj = Pin(pin, Pin.IN, Pin.PULL_UP)
 
-        self.is_pressed = self.obj.value()
+        self.is_pressed = not self.obj.value()
         self.was_pressed = self.is_pressed
         self.last_press = 0
         self.elapsed_time = 0
@@ -463,7 +536,9 @@ class Bouton:
         Relit l'état du bouton et mémorise l'état précédent.
 
         L'état courant est d'abord recopié dans `was_pressed`, puis
-        `is_pressed` reçoit la nouvelle lecture.
+        `is_pressed` reçoit la nouvelle lecture. Lors d'un nouvel appui
+        (passage de relâché à appuyé), `last_press` reçoit l'instant
+        courant. `elapsed_time` est ensuite recalculé.
 
         Returns
         -------
@@ -516,7 +591,7 @@ def calculate_shutter_speed(lux=1000, n=2.5, c=250, iso=4):
     return shutter_speed
 
 
-def calculate_ouverture(tension_potentiometre = 2.5, f=100, pente=5.45,
+def calculate_ouverture(tension_potentiometre=2.5, f=100, pente=5.45,
                         ordonnee=8.92):
     """
     Calcule le nombre d'ouverture à partir de la tension du potentiomètre.
