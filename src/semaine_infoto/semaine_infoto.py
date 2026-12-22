@@ -89,6 +89,9 @@ class Servo:
         -------
         None
         """
+        # Annule la coupure programmée par un mouvement précédent
+        self._timer.deinit()
+
         # Bornage de l'angle
         angle = min(180, angle)
         angle = max(0, angle)
@@ -551,9 +554,15 @@ class Bouton:
         self.elapsed_time = ticks_ms() - self.last_press
 
 
-def calculate_shutter_speed(lux=1000, n=2.5, c=250, iso=4):
+_last_value = None
+_last_values = []
+def calculate_shutter_speed(lux=1000, n=2.5, c=250, iso=4, mode=None,
+                            alpha=0.1, N=10):
     """
     Calcule le temps d'exposition à partir de l'éclairement.
+
+    Le résultat peut être lissé d'un appel à l'autre par un filtre, choisi
+    avec `mode`, pour atténuer le bruit de mesure du luxmètre.
 
     Parameters
     ----------
@@ -565,31 +574,99 @@ def calculate_shutter_speed(lux=1000, n=2.5, c=250, iso=4):
         Constante d'étalonnage du luxmètre. Par défaut 250.
     iso : float, optional
         Sensibilité du support photosensible. Par défaut 4.
+    mode : {None, "EMA", "SMA", "SMF", "WMA"}, optional
+        Filtre appliqué au temps d'exposition. Par défaut ``None``.
+
+        - ``None`` : aucun filtrage, la valeur instantanée est renvoyée ;
+        - ``"EMA"`` : moyenne mobile exponentielle ;
+        - ``"SMA"`` : moyenne mobile simple ;
+        - ``"SMF"`` : médiane glissante ;
+        - ``"WMA"`` : moyenne mobile pondérée linéairement, la valeur la
+          plus récente ayant le poids le plus fort.
+    alpha : float, optional
+        Coefficient de lissage du mode ``"EMA"``, entre 0 et 1. Plus il est
+        petit, plus le lissage est fort. Ignoré dans les autres modes.
+        Par défaut 0.1.
+    N : int, optional
+        Taille de la fenêtre glissante des modes ``"SMA"``, ``"SMF"`` et
+        ``"WMA"``, en nombre de valeurs (au moins 1). Ignoré dans les
+        autres modes. Par défaut 10.
 
     Returns
     -------
     float
-        Temps d'exposition, en millisecondes.
+        Temps d'exposition, en millisecondes, filtré selon `mode`.
 
     Raises
     ------
     ZeroDivisionError
         Si `lux` ou `iso` vaut 0.
+    ValueError
+        Si `mode` n'est pas l'une des valeurs acceptées.
 
     Notes
     -----
     La formule utilisée est celle de l'exposition incidente :
 
-    .. math:: t = \\frac{N^{2} \\cdot C}{ISO \\cdot E} \\times 1000
+    .. math:: t = \\frac{n^{2} \\cdot C}{ISO \\cdot E} \\times 1000
+
+    En mode ``"EMA"``, la valeur renvoyée est :
+
+    .. math:: y_k = \\alpha \\cdot t_k + (1 - \\alpha) \\cdot y_{k-1}
+
+    le premier appel renvoyant directement la valeur instantanée.
+
+    L'historique des filtres est conservé dans des variables globales du
+    module : il est commun à tous les appels, et les modes ``"SMA"``,
+    ``"SMF"`` et ``"WMA"`` partagent la même fenêtre. Tant que celle-ci
+    n'est pas pleine, le calcul porte sur les valeurs disponibles. Les
+    appels avec ``mode=None`` ne modifient pas l'historique.
 
     Examples
     --------
     >>> calculate_shutter_speed(lux=1000, n=2.5, c=250, iso=4)
-    1562.5
+    390.625
+    >>> calculate_shutter_speed(mode="SMA", N=5, lux=1000)
+    390.625
+    >>> calculate_shutter_speed(mode="SMA", N=5, lux=500)
+    585.9375
     """
-    shutter_speed = (pow(n, 2) * c) / (iso * lux) * 1000
-    return shutter_speed
+    global _last_value
 
+    current_value = (pow(n, 2) * c) / (iso * lux) * 1000
+
+    if mode == None:
+        return current_value
+
+    if mode == "EMA":
+        if _last_value is None:
+            _last_value = current_value
+        else:
+            _last_value = alpha * current_value + (1 - alpha) * _last_value
+        return _last_value
+
+    if mode == "SMA":
+        _last_values.append(current_value)
+        while len(_last_values) > N:
+            _last_values.pop(0)
+        return sum(_last_values) / len(_last_values)
+
+    if mode == "SMF":
+        _last_values.append(current_value)
+        while len(_last_values) > N:
+            _last_values.pop(0)
+        return sorted(_last_values)[len(_last_values) // 2]
+
+    if mode == "WMA":
+        _last_values.append(current_value)
+        while len(_last_values) > N:
+            _last_values.pop(0)
+        weights = list(range(1, len(_last_values) + 1))
+        weighted_sum = sum(value * weight for value, weight in zip(_last_values, weights))
+        return weighted_sum / sum(weights)
+
+    else:
+        raise ValueError("Mode de filtrage inconnu. Choisissez parmi None, EMA, SMA, SMF, WMA.")
 
 def calculate_ouverture(tension_potentiometre=2.5, f=100, pente=5.45,
                         ordonnee=8.92):
