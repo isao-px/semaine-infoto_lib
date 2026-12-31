@@ -192,11 +192,13 @@ class Led:
 
     def __init__(self, pin):
         self.obj = PWM(Pin(pin, Pin.OUT))
+
         self._switching_timer = Timer(-1)
         self._waving_timer = Timer(-1)
         self._waving_timeout = Timer(-1)
         self._seq = None
-        self._waving = {"climbing": True, "state": 0}
+        self._waving = {"climbing": True, "state": 0, "active": False}
+        self.obj.duty_u16(0)
 
     def on(self, duration=None):
         """
@@ -224,8 +226,7 @@ class Led:
         toujours éteinte à la fin de la séquence.
         """
         self._switching_timer.deinit()
-        self._waving_timer.deinit()
-        self._waving_timeout.deinit()
+        self._waving["active"] = False
 
         # Si la durée est None : early return
         if duration is None:
@@ -255,8 +256,7 @@ class Led:
         None
         """
         self._switching_timer.deinit()
-        self._waving_timer.deinit()
-        self._waving_timeout.deinit()
+        self._waving["active"] = False
         self._seq = None
         self.obj.duty(0)
 
@@ -297,6 +297,7 @@ class Led:
         self._switching_timer.deinit()
         self._waving_timeout.deinit()
         self._seq = None
+        self._waving["active"] = True
 
         self._waving["state"] = 0
         self._waving_timer.init(mode=Timer.ONE_SHOT, period=2,
@@ -308,6 +309,11 @@ class Led:
 
     def _waving_callback(self, _=None):
         """Avance la rampe de luminosité d'un pas et programme le suivant."""
+        if not self._waving["active"]:
+            self._waving_timer.deinit()
+            self._waving_timeout.deinit()
+            return
+
         if self._waving["state"] <= 0:
             self._waving["climbing"] = True
         elif self._waving["state"] >= 1023:
